@@ -600,9 +600,21 @@
     }
 
     /* ---------------------------------------------------------------
-       Hero / cover — title, then the sliding roles carousel
+       Hero / cover — full-viewport title with a "Scroll down" pill,
+       mirroring the Travia case-study intro. The sliding roles
+       carousel now sits just below, revealed as the reader scrolls.
        --------------------------------------------------------------- */
-    .sv-hero { padding: 132px 0 52px; overflow: hidden; }
+    .sv-hero {
+      position: relative;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 120px 0 64px;
+      box-sizing: border-box;
+      overflow: hidden;
+    }
     .sv-hero-inner { max-width: 960px; margin: 0 auto; padding: 0 24px; text-align: center; }
     .sv-hero-kicker {
       font-size: 14px; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase;
@@ -615,16 +627,60 @@
       letter-spacing: -0.025em; color: var(--sv-ink); margin: 0 auto; max-width: 920px;
       opacity: 0; animation: sv-risein .8s cubic-bezier(.2,.8,.2,1) .12s forwards;
     }
-    .sv-hero .sv-roles { margin: 56px 0 0; opacity: 0; animation: sv-fadein 1s ease .4s forwards; }
-    .sv-hero-hint {
-      text-align: center; margin: 30px 0 0; font-size: 14px; letter-spacing: 0.02em; color: var(--sv-muted);
-      opacity: 0; animation: sv-fadein 1s ease .85s forwards;
+
+    /* "Scroll down" glass pill — pinned to the bottom of the hero,
+       fades out as the reader scrolls into the carousel below.
+       (Same treatment as the Travia case-study intro.) */
+    .sv-scroll-hint {
+      position: absolute;
+      z-index: 3;
+      left: 50%;
+      bottom: 56px;
+      transform: translateX(-50%) translateY(10px);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px 28px;
+      background:
+        linear-gradient(180deg, rgba(255,255,255,0.95) 0%, rgba(255,255,255,0.65) 55%, rgba(255,255,255,0.80) 100%);
+      backdrop-filter: blur(14px) saturate(140%);
+      -webkit-backdrop-filter: blur(14px) saturate(140%);
+      border: 1px solid rgba(255,255,255,0.9);
+      border-radius: 999px;
+      box-shadow:
+        0 1px 0 rgba(255,255,255,0.9) inset,
+        0 -1px 0 rgba(28,22,12,0.04) inset,
+        0 12px 36px rgba(28, 22, 12, 0.14),
+        0 2px 6px rgba(28, 22, 12, 0.06);
+      font-family: 'Satoshi', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      font-weight: 600;
+      font-size: 16px;
+      letter-spacing: -0.005em;
+      color: var(--sv-ink);
+      opacity: 0;
+      transition: opacity .5s cubic-bezier(.2,.8,.2,1), transform .5s cubic-bezier(.2,.8,.2,1);
+      will-change: opacity, transform;
+      pointer-events: none;
     }
+    .sv-scroll-hint.is-shown { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .sv-scroll-hint::before {
+      content: "";
+      position: absolute;
+      top: 1px; left: 6%; right: 6%; height: 42%;
+      border-radius: 999px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.95) 0%, rgba(255,255,255,0) 100%);
+      pointer-events: none;
+    }
+
     @keyframes sv-risein { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
     @keyframes sv-fadein { from { opacity: 0; } to { opacity: 1; } }
-    @media (max-width: 720px) { .sv-hero { padding: 104px 0 40px; } .sv-hero .sv-roles { margin-top: 40px; } }
+    @media (max-width: 720px) {
+      .sv-hero { padding: 96px 0 48px; }
+      .sv-scroll-hint { bottom: 32px; padding: 12px 22px; font-size: 14px; }
+    }
     @media (prefers-reduced-motion: reduce) {
-      .sv-hero-kicker, .sv-hero-title, .sv-hero .sv-roles, .sv-hero-hint { opacity: 1; animation: none; }
+      .sv-hero-kicker, .sv-hero-title { opacity: 1; animation: none; }
+      .sv-scroll-hint { opacity: 1; transform: translateX(-50%); transition: none; }
     }
   </style>
 </head>
@@ -646,15 +702,19 @@
 
   <main>
     <!-- =============================================================
-         HERO / COVER — title, then the sliding roles carousel.
+         HERO / COVER — full-viewport title + "Scroll down" pill.
+         The sliding roles carousel follows, revealed on scroll.
          ============================================================= -->
     <header class="sv-hero" aria-label="Sottovoce case study cover">
       <div class="sv-hero-inner">
         <p class="sv-hero-kicker">Case study</p>
         <h1 class="sv-hero-title">Sottovoce: one place to learn an opera role</h1>
       </div>
-      <!-- Sliding roles carousel (mirrors the app's role slider) -->
-      <section class="sv-roles" aria-label="Roles available in Sottovoce">
+      <div class="sv-scroll-hint" id="svScrollHint" aria-hidden="true">Scroll down</div>
+    </header>
+
+    <!-- Sliding roles carousel (mirrors the app's role slider), revealed on scroll -->
+    <section class="sv-roles" aria-label="Roles available in Sottovoce">
         <div class="sv-roles-track">
           <figure class="sv-role">
             <img class="sv-role-img" src="images/sottovoce/r-figaro-susanna.webp" alt="Susanna, a soprano role in Le nozze di Figaro" loading="lazy">
@@ -834,8 +894,6 @@
           </figure>
         </div>
       </section>
-      <p class="sv-hero-hint" aria-hidden="true">Every role, in one place &mdash; scroll to begin</p>
-    </header>
 
     <section class="case-study case-study--sv">
 
@@ -1120,68 +1178,33 @@
 
   <script>
     (function() {
-      // ---- Hero: title rises in, image lifts from below on scroll ----
-      var section = document.getElementById('svTitleReveal');
-      if (!section) return;
-      var title   = document.getElementById('svRevealTitle');
-      var img      = document.getElementById('svRevealImage');
-      var imgWrap  = document.getElementById('svRevealImageWrap');
-      var hint     = document.getElementById('svScrollHint');
-      if (!title || !img || !imgWrap) return;
+      // ---- Hero "Scroll down" pill: appears after the title settles,
+      //      then fades out as the reader scrolls into the carousel. ----
+      var hint = document.getElementById('svScrollHint');
+      var hero = document.querySelector('.sv-hero');
+      if (!hint || !hero) return;
 
       var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (reduceMotion) { hint.classList.add('is-shown'); return; }
 
-      var TITLE_IN_MS = 800;
-      var titleInner = document.createElement('span');
-      titleInner.className = 'sv-reveal-title-inner';
-      titleInner.setAttribute('aria-hidden', 'true');
-      titleInner.textContent = title.textContent;
-      title.textContent = '';
-      title.appendChild(titleInner);
-
-      requestAnimationFrame(function() {
-        requestAnimationFrame(function() { titleInner.classList.add('is-in'); });
-      });
-
-      if (hint) {
-        var showAfter = reduceMotion ? 0 : (TITLE_IN_MS + 150);
-        setTimeout(function() { hint.classList.add('is-shown'); }, showAfter);
-      }
+      // Show the pill just after the title finishes rising in (~0.9s).
+      setTimeout(function() { hint.classList.add('is-shown'); }, 1000);
 
       function clamp01(x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
-      function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
-
-      var TITLE_LIFT_VH = 34;
-      var IMAGE_LIFT_VH = 74;
 
       var ticking = false;
       function update() {
         ticking = false;
-        var rect = section.getBoundingClientRect();
-        var total = section.offsetHeight - window.innerHeight;
-        if (total <= 0) return;
-        var scrolled = Math.min(Math.max(-rect.top, 0), total);
-        var progress = scrolled / total;
-
-        if (!reduceMotion) {
-          var eased = easeOutCubic(progress);
-          title.style.transform =
-            'translate(-50%, -50%) translateY(' + (-TITLE_LIFT_VH * eased).toFixed(2) + 'vh)';
-          imgWrap.style.transform =
-            'translateY(' + (-IMAGE_LIFT_VH * eased).toFixed(2) + 'vh)';
-        }
-
-        if (hint) {
-          var fade = 1 - clamp01(progress / 0.35);
-          if (fade < 1) { hint.style.opacity = fade.toFixed(3); } else { hint.style.opacity = ''; }
-        }
+        if (!hint.classList.contains('is-shown')) return;
+        var scrolled = window.scrollY || window.pageYOffset || 0;
+        var range = window.innerHeight * 0.4;
+        var fade = 1 - clamp01(scrolled / range);
+        hint.style.opacity = fade < 1 ? fade.toFixed(3) : '';
       }
       function onScroll() {
         if (!ticking) { window.requestAnimationFrame(update); ticking = true; }
       }
-      update();
       window.addEventListener('scroll', onScroll, { passive: true });
-      window.addEventListener('resize', onScroll);
     })();
 
 
